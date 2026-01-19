@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   controlsContainer: {
     position: 'absolute',
     right: 16,
-    top: 80,
+    top: 120,
     alignItems: 'flex-end',
     gap: 12,
   },

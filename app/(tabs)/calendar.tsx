@@ -971,7 +971,8 @@ const styles = StyleSheet.create({
   },
   modalButton: {
     marginHorizontal: 20,
-    marginVertical: 20,
+    marginTop: 20,
+    marginBottom: 40,
     borderRadius: 16,
     overflow: 'hidden',
     flexDirection: 'row',

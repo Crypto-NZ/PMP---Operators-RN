@@ -402,13 +402,20 @@ export default function JobDetailsScreen() {
                                             subtitle="Complete the job"
                                             icon="flag" 
                                             color="#16a34a" 
-                                            onPress={() => {
+                                            onPress={async () => {
                                                 if (!hasAfterPhotos) {
                                                     Alert.alert("Missing Photos", "There are no after photos. Please upload photos.");
                                                     setActiveTab('photos');
                                                     setTimeout(() => photoGalleryRef.current?.setCategory('after'), 100);
                                                 } else {
-                                                    handleUpdateStatus("finished");
+                                                    // Stop timer if running and get elapsed time
+                                                    if (isTimerRunning && timerRef.current) {
+                                                        // Trigger stop which will show the modal
+                                                        await timerRef.current.stop();
+                                                    } else {
+                                                        // Timer not running, just finish the job
+                                                        handleUpdateStatus("finished", "Job Finished");
+                                                    }
                                                 }
                                             }}
                                         />
@@ -433,25 +440,27 @@ export default function JobDetailsScreen() {
 
                 {/* Activity Tab */}
                 <View style={{ display: activeTab === 'activity' ? 'flex' : 'none', flex: activeTab === 'activity' ? 1 : undefined }}>
-                    {/* Timer */}
-                    <TimerJob 
-                        ref={timerRef}
-                        jobId={job?.id} 
-                        startJob={
-                            !['finished', 'canceled', 'cancelled', 'completed', 'paid'].includes(job?.status?.toLowerCase()) && 
-                            (isTimerRunning || job?.status?.toLowerCase() === 'working' || job?.status?.toLowerCase() === 'heading over')
-                        } 
-                        onStart={() => {
-                            handleUpdateStatus("working");
-                            setIsTimerRunning(true);
-                        }}
-                        onStop={(time) => {
-                            setIsTimerRunning(false);
-                            setTimerElapsed(time);
-                            setShowStopModal(true);
-                        }}
-                        themeColor={themeColor}
-                    />
+                    {/* Timer - Hide for archived jobs */}
+                    {!['finished', 'pending final payment', 'pending final approval', 'completed', 'paid operator', 'canceled', 'cancelled'].includes(job?.status?.toLowerCase()) && (
+                        <TimerJob 
+                            ref={timerRef}
+                            jobId={job?.id} 
+                            startJob={
+                                !['finished', 'canceled', 'cancelled', 'completed', 'paid'].includes(job?.status?.toLowerCase()) && 
+                                (isTimerRunning || job?.status?.toLowerCase() === 'working' || job?.status?.toLowerCase() === 'heading over')
+                            } 
+                            onStart={() => {
+                                handleUpdateStatus("working");
+                                setIsTimerRunning(true);
+                            }}
+                            onStop={(time) => {
+                                setIsTimerRunning(false);
+                                setTimerElapsed(time);
+                                setShowStopModal(true);
+                            }}
+                            themeColor={themeColor}
+                        />
+                    )}
 
                         {/* Add Note Section */}
                         <View style={styles.noteCard}>

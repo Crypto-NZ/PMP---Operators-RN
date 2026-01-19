@@ -66,9 +66,7 @@ export const PhotoGallery = forwardRef<PhotoGalleryHandle, PhotoGalleryProps>(({
             }
 
             if (newPhotos.length > 0) {
-                setPendingImages(prev => [...prev, ...newPhotos]);
-                
-                // Auto-upload immediately
+                // Auto-upload immediately (don't add to pending first)
                 setUploading(true);
                 try {
                     const secret = await getSecret();
@@ -92,12 +90,13 @@ export const PhotoGallery = forwardRef<PhotoGalleryHandle, PhotoGalleryProps>(({
                     await poster("https://app.doneright.co.nz/api/get_operators_job_details/", formData);
                     
                     Alert.alert("Success", `${newPhotos.length} photo(s) uploaded successfully!`);
-                    setPendingImages([]);
                     if (onRefresh) onRefresh();
 
                 } catch (e) {
                     console.error("Upload error:", e);
                     Alert.alert("Error", "Failed to upload photos");
+                    // Only add to pending if upload failed
+                    setPendingImages(prev => [...prev, ...newPhotos]);
                 } finally {
                     setUploading(false);
                 }

@@ -1,0 +1,78 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Android Release APK
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: 🟢 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          
+      - name: ☕ Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          
+      - name: 🤖 Setup Android SDK
+        uses: android-actions/setup-android@v3
+        
+      - name: 📦 Install dependencies
+        run: npm ci
+        
+      - name: 🔧 Generate Android project
+        run: npx expo prebuild --platform android --clean
+        
+      - name: 🏗️ Build Release APK
+        working-directory: ./android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+        
+      - name: 📊 Get APK info
+        id: apk_info
+        run: |
+          APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
+          APK_SIZE=$(du -h "$APK_PATH" | cut -f1)
+          echo "size=$APK_SIZE" >> $GITHUB_OUTPUT
+          echo "path=$APK_PATH" >> $GITHUB_OUTPUT
+          
+      - name: 📤 Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PMP-Operators-${{ github.sha }}
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
+          
+      - name: 📝 Create Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: android/app/build/outputs/apk/release/app-release.apk
+          body: |
+            ## 📱 PMP - Operators Mobile App
+            
+            **APK Size:** ${{ steps.apk_info.outputs.size }}
+            **Build Date:** ${{ github.event.head_commit.timestamp }}
+            
+            ### Installation
+            1. Download the APK file below
+            2. Enable "Install from Unknown Sources" on your Android device
+            3. Install the APK
+            
+            ### What's Changed
+            ${{ github.event.head_commit.message }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
